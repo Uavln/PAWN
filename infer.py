@@ -42,7 +42,7 @@ if REPO_ROOT not in sys.path:
 from transformers import AutoConfig, AutoProcessor, AutoTokenizer
 from peft import PeftModel
 
-from pawn.model.language_model.pawn_qwen25vl import (
+from pawn.model.language_model.model_qwen25vl import (
     ModelConfig,
     ModelForConditionalGeneration,
 )

@@ -13,7 +13,7 @@ from transformers import TrainingArguments
 from transformers.trainer_utils import get_last_checkpoint
 from torchvision import transforms
 
-from pawn.model.language_model.pawn_qwen25vl import (
+from pawn.model.language_model.model_qwen25vl import (
     ModelConfig,
     ModelForConditionalGeneration,
 )
