@@ -1,0 +1,271 @@
+[
+  {
+    "total_actions": [
+      "MOVE_FORWARD",
+      "MOVE_FORWARD",
+      "MOVE_FORWARD",
+      "STOP"
+    ],
+    "persona": "Community Volunteer",
+    "episode_id_case": "birmingham_block_1_51_6_2_case0",
+    "instruction": "Alright, friend, move forward nice and steady toward the compact rectangular building in the little yard with the light gray roof, and keep moving forward until you’re right there—then stop",
+    "cur_position": [
+      367.43222389123076,
+      521.2452374367798,
+      60.02721669169363,
+      137.9677930960464
+    ],
+    "cur_position_px": [
+      3521,
+      2787
+    ],
+    "episode_id": "birmingham_block_1_51_6",
+    "map_name": "birmingham_block_1",
+    "key": "birmingham_block_1_51_6_2",
+    "next_landmark_description": "compact rectangular building within a small yard, light gray roof",
+    "history_views": [],
+    "cur_view": "data/images/img_0000.jpg",
+    "history_actions": [],
+    "future_actions": [
+      "MOVE_FORWARD",
+      "MOVE_FORWARD",
+      "MOVE_FORWARD",
+      "STOP"
+    ],
+    "next_view": [
+      "data/images/img_0001.jpg",
+      "data/images/img_0002.jpg",
+      "data/images/img_0003.jpg",
+      "data/images/img_0004.jpg"
+    ],
+    "progress": 0.0
+  },
+  {
+    "total_actions": [
+      "MOVE_FORWARD",
+      "MOVE_FORWARD",
+      "MOVE_FORWARD",
+      "MOVE_FORWARD",
+      "MOVE_FORWARD",
+      "STOP"
+    ],
+    "persona": "White-collar Worker",
+    "episode_id_case": "birmingham_block_1_14_6_1_case0",
+    "instruction": "Proceed straight, keeping a steady forward course toward the small light-colored rectangular outbuilding within the narrow garden plot beside the row of houses; continue directly to this outbuilding and stop.",
+    "cur_position": [
+      330.328723607643,
+      461.34559246293816,
+      60.02721669169363,
+      -149.79479838175214
+    ],
+    "cur_position_px": [
+      3150,
+      3386
+    ],
+    "episode_id": "birmingham_block_1_14_6",
+    "map_name": "birmingham_block_1",
+    "key": "birmingham_block_1_14_6_1",
+    "next_landmark_description": "Small light-colored rectangular outbuilding within a narrow garden plot beside the row of houses.",
+    "history_views": [],
+    "cur_view": "data/images/img_0005.jpg",
+    "history_actions": [],
+    "future_actions": [
+      "MOVE_FORWARD",
+      "MOVE_FORWARD",
+      "MOVE_FORWARD",
+      "MOVE_FORWARD",
+      "MOVE_FORWARD",
+      "STOP"
+    ],
+    "next_view": [
+      "data/images/img_0006.jpg",
+      "data/images/img_0007.jpg",
+      "data/images/img_0008.jpg",
+      "data/images/img_0009.jpg",
+      "data/images/img_0010.jpg",
+      "data/images/img_0011.jpg"
+    ],
+    "progress": 0.0
+  },
+  {
+    "total_actions": [
+      "STOP"
+    ],
+    "persona": "Retired Elder",
+    "episode_id_case": "birmingham_block_1_79_6_3_case0",
+    "instruction": "Alright, take your time. You’re already beside the gray car parked next to the grass island on the curved parking area, so stay steady and stop.",
+    "cur_position": [
+      196.99706204311263,
+      535.7793035155244,
+      60.02721669169363,
+      -34.51242756478333
+    ],
+    "cur_position_px": [
+      1817,
+      2642
+    ],
+    "episode_id": "birmingham_block_1_79_6",
+    "map_name": "birmingham_block_1",
+    "key": "birmingham_block_1_79_6_3",
+    "next_landmark_description": "Gray car parked beside the grass island on the curved parking area.",
+    "history_views": [],
+    "cur_view": "data/images/img_0012.jpg",
+    "history_actions": [],
+    "future_actions": [
+      "STOP"
+    ],
+    "next_view": [
+      "data/images/img_0013.jpg"
+    ],
+    "progress": 0.0
+  },
+  {
+    "total_actions": [
+      "STOP"
+    ],
+    "persona": "Delivery / Courier",
+    "episode_id_case": "birmingham_block_1_79_6_2_case0",
+    "instruction": "You are at the gray car parked beside the grass island on the curved parking area; stop",
+    "cur_position": [
+      196.99706204311263,
+      535.7793035155244,
+      60.02721669169363,
+      -34.51242756478333
+    ],
+    "cur_position_px": [
+      1817,
+      2642
+    ],
+    "episode_id": "birmingham_block_1_79_6",
+    "map_name": "birmingham_block_1",
+    "key": "birmingham_block_1_79_6_2",
+    "next_landmark_description": "Gray car parked beside the grass island on the curved parking area.",
+    "history_views": [],
+    "cur_view": "data/images/img_0014.jpg",
+    "history_actions": [],
+    "future_actions": [
+      "STOP"
+    ],
+    "next_view": [
+      "data/images/img_0015.jpg"
+    ],
+    "progress": 0.0
+  },
+  {
+    "total_actions": [
+      "TURN_LEFT",
+      "MOVE_FORWARD",
+      "MOVE_FORWARD",
+      "MOVE_FORWARD",
+      "TURN_LEFT",
+      "MOVE_FORWARD",
+      "TURN_RIGHT",
+      "MOVE_FORWARD",
+      "MOVE_FORWARD",
+      "MOVE_FORWARD",
+      "MOVE_FORWARD",
+      "STOP"
+    ],
+    "persona": "Retired Elder",
+    "episode_id_case": "birmingham_block_1_31_6_1_case0",
+    "instruction": "Alright, take your time now. First, turn left, and then move forward slowly and steadily until you reach the two‑lane road running across your view, with the homes on the right and the industrial buildings on the left. When you’re at the road, turn left again and move forward so you’re traveling alongside it at a comfortable pace. \n\nNow, turn right and move forward, nice and easy, continuing ahead until the dark gray rectangular roof building in the paved lot comes clearly into view—the roof is uniformly dark with a crisp rectangular outline. Move forward toward that building and stop.",
+    "cur_position": [
+      293.3368470135386,
+      548.8831596260287,
+      60.02721669169363,
+      163.62843743735013
+    ],
+    "cur_position_px": [
+      2780,
+      2511
+    ],
+    "episode_id": "birmingham_block_1_31_6",
+    "map_name": "birmingham_block_1",
+    "key": "birmingham_block_1_31_6_1",
+    "next_landmark_description": " A two-lane road running horizontally with residential houses on the right and industrial buildings on the left.",
+    "history_views": [],
+    "cur_view": "data/images/img_0016.jpg",
+    "history_actions": [],
+    "future_actions": [
+      "TURN_LEFT",
+      "MOVE_FORWARD",
+      "MOVE_FORWARD",
+      "MOVE_FORWARD",
+      "TURN_LEFT",
+      "MOVE_FORWARD",
+      "TURN_RIGHT",
+      "MOVE_FORWARD"
+    ],
+    "next_view": [
+      "data/images/img_0017.jpg",
+      "data/images/img_0018.jpg",
+      "data/images/img_0019.jpg",
+      "data/images/img_0020.jpg",
+      "data/images/img_0021.jpg",
+      "data/images/img_0022.jpg",
+      "data/images/img_0023.jpg",
+      "data/images/img_0024.jpg"
+    ],
+    "progress": 0.0
+  },
+  {
+    "total_actions": [
+      "TURN_LEFT",
+      "MOVE_FORWARD",
+      "MOVE_FORWARD",
+      "MOVE_FORWARD",
+      "TURN_LEFT",
+      "MOVE_FORWARD",
+      "TURN_RIGHT",
+      "MOVE_FORWARD",
+      "MOVE_FORWARD",
+      "MOVE_FORWARD",
+      "MOVE_FORWARD",
+      "STOP"
+    ],
+    "persona": "Retired Elder",
+    "episode_id_case": "birmingham_block_1_31_6_1_case1",
+    "instruction": "Alright, take your time now. First, turn left, and then move forward slowly and steadily until you reach the two‑lane road running across your view, with the homes on the right and the industrial buildings on the left. When you’re at the road, turn left again and move forward so you’re traveling alongside it at a comfortable pace. \n\nNow, turn right and move forward, nice and easy, continuing ahead until the dark gray rectangular roof building in the paved lot comes clearly into view—the roof is uniformly dark with a crisp rectangular outline. Move forward toward that building and stop.",
+    "cur_position": [
+      270.2808160658042,
+      540.720775311749,
+      60.02721669169363,
+      -166.3715625626499
+    ],
+    "cur_position_px": [
+      2550,
+      2592
+    ],
+    "episode_id": "birmingham_block_1_31_6",
+    "map_name": "birmingham_block_1",
+    "key": "birmingham_block_1_31_6_1",
+    "next_landmark_description": "dark gray rectangular roof building in a paved lot with a uniform dark roof and sharp rectangular outline",
+    "history_views": [
+      "data/images/img_0016.jpg"
+    ],
+    "cur_view": "data/images/img_0025.jpg",
+    "history_actions": [
+      "TURN_LEFT",
+      "MOVE_FORWARD",
+      "MOVE_FORWARD",
+      "MOVE_FORWARD",
+      "TURN_LEFT",
+      "MOVE_FORWARD",
+      "TURN_RIGHT",
+      "MOVE_FORWARD"
+    ],
+    "future_actions": [
+      "MOVE_FORWARD",
+      "MOVE_FORWARD",
+      "MOVE_FORWARD",
+      "STOP"
+    ],
+    "next_view": [
+      "data/images/img_0026.jpg",
+      "data/images/img_0027.jpg",
+      "data/images/img_0028.jpg",
+      "data/images/img_0029.jpg"
+    ],
+    "progress": 0.6666666666666666
+  }
+]

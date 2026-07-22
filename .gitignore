@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+
+# training / inference outputs
+checkpoints/
+wandb/
+results/
+predictions.json
+*.log
+
+# local envs
+.venv/
+env/

@@ -1,0 +1,37 @@
+# Core
+torch>=2.1.0
+transformers>=4.49.0
+accelerate>=0.34.0
+deepspeed>=0.14.0
+peft>=0.11.0
+
+# Qwen2.5-VL multi-image utilities
+qwen-vl-utils
+
+# Model / data
+einops
+Pillow
+torchvision
+numpy
+
+# Optional: faster attention (recommended for multi-image prompts)
+# flash-attn>=2.5.0
+
+# Optional: 8-bit optimizer support in the trainer
+# bitsandbytes
+
+# ---- Closed-loop evaluation (eval.py + navgym + gsamllavanav) ----
+# Needed only for closed-loop evaluation in the NavGym simulator.
+rasterio
+opencv-python
+matplotlib
+shapely
+scipy
+python-Levenshtein
+pydantic
+tqdm
+
+# NOTE: some gsamllavanav submodules (SoM / LLaVA / GroundingDINO / AirSim
+# baselines) are NOT used by PAWN evaluation and pull heavy extra dependencies
+# (segment-anything, semantic-sam, seem, llava, groundingdino, airsim,
+# supervision, vlnce). Install those only if you use those specific modules.

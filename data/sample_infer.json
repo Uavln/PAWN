@@ -1,0 +1,97 @@
+[
+  {
+    "key": "birmingham_block_1_51_6_2",
+    "instruction": "Alright, friend, move forward nice and steady toward the compact rectangular building in the little yard with the light gray roof, and keep moving forward until you’re right there—then stop",
+    "cur_position": [
+      367.43222389123076,
+      521.2452374367798,
+      60.02721669169363,
+      137.9677930960464
+    ],
+    "history_actions": [],
+    "history_views": [],
+    "cur_view": "data/images/img_0000.jpg",
+    "persona": "Community Volunteer"
+  },
+  {
+    "key": "birmingham_block_1_14_6_1",
+    "instruction": "Proceed straight, keeping a steady forward course toward the small light-colored rectangular outbuilding within the narrow garden plot beside the row of houses; continue directly to this outbuilding and stop.",
+    "cur_position": [
+      330.328723607643,
+      461.34559246293816,
+      60.02721669169363,
+      -149.79479838175214
+    ],
+    "history_actions": [],
+    "history_views": [],
+    "cur_view": "data/images/img_0005.jpg",
+    "persona": "White-collar Worker"
+  },
+  {
+    "key": "birmingham_block_1_79_6_3",
+    "instruction": "Alright, take your time. You’re already beside the gray car parked next to the grass island on the curved parking area, so stay steady and stop.",
+    "cur_position": [
+      196.99706204311263,
+      535.7793035155244,
+      60.02721669169363,
+      -34.51242756478333
+    ],
+    "history_actions": [],
+    "history_views": [],
+    "cur_view": "data/images/img_0012.jpg",
+    "persona": "Retired Elder"
+  },
+  {
+    "key": "birmingham_block_1_79_6_2",
+    "instruction": "You are at the gray car parked beside the grass island on the curved parking area; stop",
+    "cur_position": [
+      196.99706204311263,
+      535.7793035155244,
+      60.02721669169363,
+      -34.51242756478333
+    ],
+    "history_actions": [],
+    "history_views": [],
+    "cur_view": "data/images/img_0014.jpg",
+    "persona": "Delivery / Courier"
+  },
+  {
+    "key": "birmingham_block_1_31_6_1",
+    "instruction": "Alright, take your time now. First, turn left, and then move forward slowly and steadily until you reach the two‑lane road running across your view, with the homes on the right and the industrial buildings on the left. When you’re at the road, turn left again and move forward so you’re traveling alongside it at a comfortable pace. \n\nNow, turn right and move forward, nice and easy, continuing ahead until the dark gray rectangular roof building in the paved lot comes clearly into view—the roof is uniformly dark with a crisp rectangular outline. Move forward toward that building and stop.",
+    "cur_position": [
+      293.3368470135386,
+      548.8831596260287,
+      60.02721669169363,
+      163.62843743735013
+    ],
+    "history_actions": [],
+    "history_views": [],
+    "cur_view": "data/images/img_0016.jpg",
+    "persona": "Retired Elder"
+  },
+  {
+    "key": "birmingham_block_1_31_6_1",
+    "instruction": "Alright, take your time now. First, turn left, and then move forward slowly and steadily until you reach the two‑lane road running across your view, with the homes on the right and the industrial buildings on the left. When you’re at the road, turn left again and move forward so you’re traveling alongside it at a comfortable pace. \n\nNow, turn right and move forward, nice and easy, continuing ahead until the dark gray rectangular roof building in the paved lot comes clearly into view—the roof is uniformly dark with a crisp rectangular outline. Move forward toward that building and stop.",
+    "cur_position": [
+      270.2808160658042,
+      540.720775311749,
+      60.02721669169363,
+      -166.3715625626499
+    ],
+    "history_actions": [
+      "TURN_LEFT",
+      "MOVE_FORWARD",
+      "MOVE_FORWARD",
+      "MOVE_FORWARD",
+      "TURN_LEFT",
+      "MOVE_FORWARD",
+      "TURN_RIGHT",
+      "MOVE_FORWARD"
+    ],
+    "history_views": [
+      "data/images/img_0016.jpg"
+    ],
+    "cur_view": "data/images/img_0025.jpg",
+    "persona": "Retired Elder"
+  }
+]
