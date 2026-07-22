@@ -150,13 +150,13 @@ def view_area_corners(pose: Pose4D, ground_level: float):
     center = np.array([pose.x, pose.y])
 
     # compute view area corners
-    altitude_from_ground = pose.z - ground_level  # 250 - 根据地图写死
+    altitude_from_ground = pose.z - ground_level  # 250 - hardcoded per map
     view_area_corners_xy = [
         center + altitude_from_ground * (front + left),
         center + altitude_from_ground * (front - left),  # front right
         center + altitude_from_ground * (-front - left),  # back right
         center + altitude_from_ground * (-front + left),  # back left
     ]
-    # 变长
-    # 2 * altitude_from_ground * ｜left｜ =》 2* altitude_from_ground （m） =》 1 px = 0.1 m =》 20 * altitude_from_ground px
+    # side length
+    # 2 * altitude_from_ground * |left| => 2 * altitude_from_ground (m) => 1 px = 0.1 m => 20 * altitude_from_ground px
     return [Point2D(x, y) for x, y in view_area_corners_xy]

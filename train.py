@@ -18,8 +18,8 @@ from pawn.model.language_model.pawn_qwen25vl import (
     PawnForConditionalGeneration,
 )
 
-# 兼容某些 accelerate/transformers 组合：
-# Trainer 会调用 self.optimizer.train()，但 AdamW 没有 train 方法。
+# Compatibility for some accelerate/transformers combinations:
+# Trainer calls self.optimizer.train(), but AdamW has no train method.
 try:
     from accelerate.optimizer import AcceleratedOptimizer
 
@@ -46,13 +46,14 @@ class ModelArguments:
     progress_enable: bool = field(
         default=True,
         metadata={
-            "help": "是否训练任务进度头。False 时：collator 不产出 progress_targets、"
-            "模型跳过进度分支前向、进度头参数冻结不进优化器，最省资源。"
+            "help": "Whether to train the task progress head. When False: the collator "
+            "does not produce progress_targets, the model skips the progress branch in "
+            "forward, and progress head params stay frozen and out of the optimizer to save resources."
         },
     )
     attn_implementation: str = field(
         default="flash_attention_2",
-        metadata={"help": "backbone attention 实现：flash_attention_2 / sdpa / eager。"},
+        metadata={"help": "Backbone attention implementation: flash_attention_2 / sdpa / eager."},
     )
 
 
@@ -78,12 +79,12 @@ class DataArguments:
 
 @dataclass
 class TrainingArgumentsTest(TrainingArguments):
-    # 若设置 backbone_lr，则 backbone 使用该值；否则使用 learning_rate。
+    # If backbone_lr is set, the backbone uses it; otherwise it uses learning_rate.
     backbone_lr: Optional[float] = field(
         default=None,
         metadata={"help": "Learning rate for backbone parameters."},
     )
-    # mm_inv_projector 使用本字段（若为 None 则退回 learning_rate/backbone_lr）
+    # Used by mm_inv_projector (falls back to learning_rate/backbone_lr when None).
     mm_inv_projector_lr: Optional[float] = field(
         default=None,
         metadata={"help": "Learning rate for mm_inv_projector parameters."},
@@ -144,18 +145,18 @@ class TrainingArgumentsTest(TrainingArguments):
 
 class PawnNavDataset(Dataset):
     """
-    训练数据骨架（请按你的真实数据替换）。
-    每个样本应最终提供以下字段中的一部分/全部：
+    Training dataset skeleton (replace with your real data).
+    Each sample should ultimately provide some/all of the following fields:
       - input_ids: LongTensor [seq]
       - attention_mask: LongTensor [seq]
       - labels: LongTensor [seq]
-      - pixel_values: FloatTensor [num_patches, patch_dim] 或模型要求的图像张量
-      - image_grid_thw: LongTensor [3]（Qwen2.5-VL 常用）
-      - target_images: FloatTensor [3, H, W]（开启 world_model 时可选）
-      - boi_ids / eoi_ids: 图像 token 起止位置（list/int）
+      - pixel_values: FloatTensor [num_patches, patch_dim] or the image tensor the model expects
+      - image_grid_thw: LongTensor [3] (common for Qwen2.5-VL)
+      - target_images: FloatTensor [3, H, W] (optional when world_model is enabled)
+      - boi_ids / eoi_ids: image token start/end positions (list/int)
     """
 
-    # 每个样本最多收集多少未来步用于细粒度监督。
+    # Max number of future steps to collect per sample for fine-grained supervision.
     MAX_FUTURE_STEPS = 8
 
     def __init__(self, data_path: str, tokenizer: transformers.PreTrainedTokenizer, max_length: int):
@@ -179,8 +180,9 @@ class PawnNavDataset(Dataset):
             ]
         )
         self.samples = self._load_samples(data_path)
-        # train_next_view8.json 已经在每个 sample 内写好了 future_actions / next_view
-        # 窗口，不再按 episode_id_case 跨样本重建或对齐场景。
+        # train_next_view8.json already stores the future_actions / next_view window
+        # inside each sample, so there is no cross-sample reconstruction or scene
+        # alignment by episode_id_case.
 
     def _load_samples(self, data_path: str) -> List[Dict[str, Any]]:
         if not data_path:
@@ -267,13 +269,16 @@ or
         self, sample: Dict[str, Any], future_actions_window: List[str]
     ) -> float:
         """
-        任务进度标签 ∈ [0, 1]：执行完“本 step 预测的动作序列”后所能达到的进度。
+        Task progress label in [0, 1]: the progress achievable after executing the
+        action sequence predicted at this step.
 
-        progress = min(1, (len(history) + len(future_window)) / len(total))。
-        - future_window 以 STOP 结尾（即整段剩余计划）时 history+future==total → 1.0（到达）。
-        - future_window 被截断到 8 步（未含 STOP）时 < 1.0。
-        这与进度头“对生成的动作序列打分”的语义一致，便于推理时挑进度最高的 rollout。
-        缺少 total_actions 时返回 -1（model 端忽略该样本）。
+        progress = min(1, (len(history) + len(future_window)) / len(total)).
+        - When future_window ends with STOP (i.e. the whole remaining plan),
+          history+future == total -> 1.0 (target reached).
+        - When future_window is truncated to 8 steps (no STOP), it is < 1.0.
+        This matches the progress head's semantics of "scoring the generated action
+        sequence", making it easy to pick the highest-progress rollout at inference.
+        Returns -1 when total_actions is missing (the model ignores such samples).
         """
         total = sample.get("total_actions") or []
         history = sample.get("history_actions") or []
@@ -295,10 +300,11 @@ or
         self, sample: Dict[str, Any]
     ) -> Tuple[List[str], List[str]]:
         """
-        构造 (future_actions[≤8], next_view_paths[≤8]) 窗口。
+        Build the (future_actions[<=8], next_view_paths[<=8]) window.
 
-        新数据 train_next_view8.json 的每个 step 已经自带未来动作和对应图片，
-        因此这里只使用 sample 自身字段，不再按 episode_id_case 做跨样本对齐。
+        In the new train_next_view8.json data, each step already carries its future
+        actions and corresponding images, so this only uses the sample's own fields
+        and no longer performs cross-sample alignment by episode_id_case.
         """
         actions = self._as_string_list(sample.get("future_actions"))
         next_views = self._as_string_list(sample.get("next_view"))
@@ -307,8 +313,8 @@ or
 
     def _compute_action_token_ends(self, future_actions: List[str], full_token_len: int) -> List[int]:
         """
-        计算 assistant_text 中前 k 个 action 对应的累计 token 数（k=1..N）。
-        通过逐步 tokenize JSON 前缀近似得到边界，最后一个一定等于完整 token 长度。
+        Compute the cumulative token count of the first k actions in assistant_text (k=1..N).
+        Boundaries are approximated by tokenizing JSON prefixes step by step; the last one always equals the full token length.
         """
         ends: List[int] = []
         n = len(future_actions)
@@ -319,12 +325,12 @@ or
                 ends.append(full_token_len)
             else:
                 partial = json.dumps(future_actions[:k], ensure_ascii=False)
-                # 去掉末尾 "]"，让边界落在第 k 个 action 的右引号之后
+                # Drop the trailing "]" so the boundary lands right after the closing quote of the k-th action.
                 if partial.endswith("]"):
                     partial = partial[:-1]
                 pid = self.tokenizer(partial, add_special_tokens=False).input_ids
                 ends.append(min(len(pid), full_token_len))
-        # 强制单调不降
+        # Enforce monotonic non-decreasing order.
         for i in range(1, len(ends)):
             if ends[i] < ends[i - 1]:
                 ends[i] = ends[i - 1]
@@ -339,17 +345,13 @@ or
         indices = [-7, -4, -2, -1]
         new_history_views = []
         for index in indices:
-            if len(history_views) >= abs(index):  # 确保索引存在，防止越界
+            if len(history_views) >= abs(index):  # Ensure the index exists to avoid out-of-range access.
                 new_history_views.append(history_views[index])
         history_views = new_history_views
 
         cur_view = sample.get("cur_view")
-        #target_image = sample.get("target_image", cur_view)
 
-        # Put target image first so boi/eoi can align with WM target image.
         image_contents: List[Dict[str, Any]] = []
-        # if target_image:
-        #     image_contents.append({"type": "image", "image": f"file://{os.path.abspath(target_image)}"})
         for i, p in enumerate(history_views, 1):
             image_contents.append({"type": "image", "image": f"file://{os.path.abspath(p)}"})
             image_contents.append({"type": "text", "text": f"(Above is historical view {i})"})
@@ -440,7 +442,7 @@ Your task is to predict the next sequence of UAV actions based on:
         ).input_ids[0]
 
         # Build LM labels: prompt masked as -100, assistant part supervised.
-        # [: self.max_length] 是一个截断操作，将input_ids的长度截断到self.max_length
+        # [: self.max_length] truncates input_ids to at most self.max_length tokens.
         input_ids = torch.cat([prompt_input_ids, reply_ids], dim=0)[: self.max_length]
         attention_mask = torch.ones_like(input_ids, dtype=prompt_attn_mask.dtype)
         labels = torch.full_like(input_ids, -100)
@@ -449,13 +451,14 @@ Your task is to predict the next sequence of UAV actions based on:
 
         boi, eoi = self._infer_boi_eoi(input_ids)
 
-        # 计算 assistant 部分中 “前 k 个 action 累计 token 数”，用于细粒度 cross-attention。
-        # 注意要按截断后实际进入 labels 的 reply token 数来限制。
+        # Compute the "cumulative token count of the first k actions" in the assistant
+        # part for fine-grained cross-attention. Limit by the reply token count that
+        # actually enters labels after truncation.
         actual_reply_len = max(0, input_ids.numel() - prompt_len)
         action_token_ends = self._compute_action_token_ends(
             future_actions_window, actual_reply_len
         )
-        # 截断/丢弃越界的 step（同时保留对应的 next_view）
+        # Truncate/drop out-of-range steps (keeping the corresponding next_view).
         valid_steps = 0
         for end in action_token_ends:
             if end <= 0 or end > actual_reply_len:
@@ -464,7 +467,7 @@ Your task is to predict the next sequence of UAV actions based on:
         action_token_ends = action_token_ends[:valid_steps]
         next_view_paths = next_view_paths[:valid_steps] if next_view_paths else []
         if not next_view_paths:
-            # 兜底：至少保留 cur_view 当作监督，避免 batch 中出现完全空的样本。
+            # Fallback: keep at least cur_view for supervision to avoid a fully empty sample in the batch.
             fallback = sample.get("cur_view")
             next_view_paths = [fallback] if fallback else []
             action_token_ends = (
@@ -476,14 +479,13 @@ Your task is to predict the next sequence of UAV actions based on:
             "input_ids": input_ids,
             "attention_mask": attention_mask,
             "labels": labels,
-            # "target_image": self._build_target_image(sample),
             "boi_id": boi,
             "eoi_id": eoi,
-            # 多张 next_view（每个未来动作执行后的视角图像）
+            # Multiple next_view images (the view after each future action is executed).
             "next_views": next_views,
-            # 与 next_views 对齐：长度为 K 的累计 action token 数
+            # Aligned with next_views: length-K cumulative action token counts.
             "action_token_ends": action_token_ends,
-            # 任务进度标签（0~1）：执行完本 step 动作窗口后可达到的进度；缺 total 时 -1。
+            # Task progress label (0~1): progress achievable after this step's action window; -1 when total is missing.
             "progress": self._compute_progress(sample, future_actions_window),
         }
 
@@ -498,9 +500,9 @@ Your task is to predict the next sequence of UAV actions based on:
 
 class PawnDataCollator:
     """
-    简化版 collator 骨架：
-    - 负责 padding 文本；
-    - 组装多模态字段（pixel_values/image_grid_thw/target_images/boi_ids/eoi_ids）。
+    Simplified collator skeleton:
+    - pads text sequences;
+    - assembles multimodal fields (pixel_values/image_grid_thw/target_images/boi_ids/eoi_ids).
     """
 
     def __init__(self, tokenizer: transformers.PreTrainedTokenizer, use_progress: bool = True):
@@ -538,7 +540,7 @@ class PawnDataCollator:
             "eoi_ids": [f.get("eoi_id") for f in features],
         }
 
-        # progress_enable=False 时不产出 progress_targets，模型侧会自动跳过进度分支前向。
+        # When progress_enable=False, progress_targets are not produced and the model skips the progress branch in forward.
         if self.use_progress and all("progress" in f for f in features):
             batch["progress_targets"] = torch.tensor(
                 [float(f.get("progress", -1.0)) for f in features],
@@ -558,8 +560,9 @@ class PawnDataCollator:
             batch["image_grid_thw"] = torch.cat([f["image_grid_thw"] for f in features], dim=0)
 
         if "next_views" in features[0]:
-            # 把每个样本的 N 张 next_view 拍平成一个全局 image 列表，
-            # 同时记录每个样本在该列表中的起始位置和步数，model 端按 (sample, step) 切片。
+            # Flatten each sample's N next_view images into one global image list, while
+            # recording each sample's start position and step count in that list; the
+            # model slices by (sample, step).
             flat_msgs: List[List[Dict[str, Any]]] = []
             next_view_step_starts: List[List[int]] = []
             for f in features:
@@ -617,11 +620,11 @@ def _parse_lora_targets(targets: str) -> List[str]:
 def build_model(
     model_args: ModelArguments, training_args: TrainingArgumentsTest
 ) -> PawnForConditionalGeneration:
-    # 从基础 Qwen2.5-VL config 派生 PAWN config
+    # Derive the PAWN config from the base Qwen2.5-VL config.
     base_config = transformers.AutoConfig.from_pretrained(model_args.model_name_or_path, trust_remote_code=True)
     cfg_dict = base_config.to_dict()
     cfg_dict["world_model_enable"] = model_args.world_model_enable
-    # 让 backbone 走 flash-attention-2（默认 sdpa 更慢、且 vision tower 多图会建稠密 mask）。
+    # Use flash-attention-2 for the backbone (default sdpa is slower, and the vision tower builds a dense mask for multiple images).
     cfg_dict["attn_implementation"] = model_args.attn_implementation
     cfg_dict["_attn_implementation"] = model_args.attn_implementation
     combined_config = PawnConfig(**cfg_dict)
@@ -629,13 +632,10 @@ def build_model(
     model = PawnForConditionalGeneration(
         config=combined_config
     )
-    # if model.world_model is not None:
-    #     # ZeRO-3 leaf avoids tracing dynamic internals of the world-model branch across ranks.
-    #     model.world_model._z3_leaf = True
 
     print("[Init] backbone is initialized inside PawnForConditionalGeneration.")
 
-    # 默认冻结全模型，后续按策略解冻/注入 LoRA。
+    # Freeze the whole model by default; unfreeze / inject LoRA later per strategy.
     for p in model.parameters():
         p.requires_grad = False
     if training_args.lora_enable:
@@ -658,19 +658,10 @@ def build_model(
                 model.enable_input_require_grads()
                 print("[Fix] Enabled input require_grads on the outer PAWN model.")
             
-            # 2. 如果外层不支持，则强制在内层 backbone (PEFT层) 开启
+            # Fall back to enabling it on the inner backbone (PEFT layer).
             elif hasattr(model.backbone, "enable_input_require_grads"):
                 model.backbone.enable_input_require_grads()
                 print("[Fix] Enabled input require_grads on the backbone (PEFT).")
-
-            # if hasattr(model.backbone, "enable_input_require_grads"):
-            #     model.backbone.enable_input_require_grads()
-            # elif hasattr(model.backbone, "get_input_embeddings"):
-            #     def _make_inputs_require_grad(module, inputs, output):
-            #         output.requires_grad_(True)
-            #     model.backbone.get_input_embeddings().register_forward_hook(
-            #         _make_inputs_require_grad
-            #     )
         if hasattr(model.backbone, "print_trainable_parameters"):
             model.backbone.print_trainable_parameters()
         else:
@@ -690,22 +681,11 @@ def build_model(
             if hasattr(model.world_model, "image_residual_mlp") and model.world_model.image_residual_mlp is not None:
                 for p in model.world_model.image_residual_mlp.parameters():
                     p.requires_grad = True
-            # 进度头相关模块（progress_cross_attention / progress_ln / progress_head）
-            # progress_enable=False 时保持冻结，不进优化器，省显存/优化器状态。
+            # Progress head modules (progress_cross_attention / progress_ln / progress_head):
+            # kept frozen and out of the optimizer when progress_enable=False to save memory/optimizer state.
             for n, p in model.world_model.named_parameters():
                 if "progress" in n:
                     p.requires_grad = bool(model_args.progress_enable)
-            # if hasattr(model.world_model, "pixel_decoder") and model.world_model.pixel_decoder is not None:
-            #     for p in model.world_model.pixel_decoder.parameters():
-            #         p.requires_grad = False
-            #     model.world_model.pixel_decoder.eval()
-            # if (
-            #     training_args.lora_train_mm_inv_projector
-            #     and hasattr(model.world_model, "mm_inv_projector")
-            #     and model.world_model.mm_inv_projector is not None
-            # ):
-            #     for p in model.world_model.mm_inv_projector.parameters():
-            #         p.requires_grad = True
     else:
         for p in model.backbone.parameters():
             p.requires_grad = True
@@ -725,17 +705,12 @@ def build_model(
 def main():
     parser = transformers.HfArgumentParser((ModelArguments, DataArguments, TrainingArgumentsTest))
     model_args, data_args, training_args = parser.parse_args_into_dataclasses()
-    # print("model_args:", model_args)
-    # print("data_args:", data_args)
-    # print("training_args:", training_args)
     tokenizer = transformers.AutoTokenizer.from_pretrained(
         model_args.model_name_or_path,
         trust_remote_code=True,
         use_fast=False,
     )
-    # print("tokenizer:", tokenizer)
     model = build_model(model_args, training_args)
-    # print("model:", model)
     train_dataset = PawnNavDataset(
         data_path=data_args.train_data_path,
         tokenizer=tokenizer,
@@ -748,11 +723,9 @@ def main():
             tokenizer=tokenizer,
             max_length=data_args.max_length,
         )
-    # print("train_dataset:", len(train_dataset))
-    # print("sample:", train_dataset[0])
     data_collator = PawnDataCollator(tokenizer=tokenizer, use_progress=model_args.progress_enable)
 
-    # 框架层面使用 HF Trainer
+    # Use the HF Trainer at the framework level.
     trainer_cls = importlib.import_module("pawn.trainer").PawnTrainer
     trainer = trainer_cls(
         model=model,
@@ -781,8 +754,6 @@ def main():
 
         train_result = trainer.train(resume_from_checkpoint=resume_checkpoint)
         trainer.save_model(training_args.output_dir)
-        # if training_args.lora_enable and hasattr(model.backbone, "save_pretrained"):
-        #     model.backbone.save_pretrained(training_args.output_dir)
         trainer.log_metrics("train", train_result.metrics)
         trainer.save_metrics("train", train_result.metrics)
         trainer.save_state()

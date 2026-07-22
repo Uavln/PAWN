@@ -10,13 +10,13 @@ For every episode the policy is stepped through the environment:
   4. loop until STOP or a step budget, then compute planning metrics
      (NE / SR / OSR / SPL).
 
-Data dependencies (the public CityNav benchmark — NOT bundled in this repo):
-  --image_dir   ortho RGB-D maps, one ``<map_name>.tif`` + ``<map_name>.png`` per
-                map (default ``data/rgbd-new``).
-  --eval_data   instruction JSON: a dict keyed by sample id, each value having
-                at least ``episode_id`` and ``instruction``.
-  --citynav_data  CityNav mturk trajectory JSON (used to build episodes/targets).
-  CityRefer objects under ``data/cityrefer/`` (see gsamllavanav/defaultpaths.py).
+Data dependencies (the AirNav benchmark — NOT bundled in this repo):
+  --image_dir    ortho RGB-D maps, one ``<map_name>.tif`` + ``<map_name>.png`` per
+                 map (default ``data/airnav/maps``).
+  --eval_data    instruction JSON: a dict keyed by sample id, each value having
+                 at least ``episode_id`` and ``instruction``.
+  --airnav_data  AirNav trajectory JSON (used to build episodes / goal targets).
+  Object annotations under ``data/airnav/`` (see gsamllavanav/defaultpaths.py).
 
 See README for the expected ``data/`` layout.
 """
@@ -220,12 +220,12 @@ def main():
                         help="Path to world_model.bin (progress head weights).")
     parser.add_argument("--attn_implementation", default=ATTN_IMPLEMENTATION)
     parser.add_argument("--num_rollouts", type=int, default=4)
-    # data (public CityNav benchmark; not bundled)
+    # data (AirNav benchmark; not bundled)
     parser.add_argument("--eval_data", required=True,
                         help="Instruction JSON (dict keyed by id, with episode_id + instruction).")
-    parser.add_argument("--citynav_data", required=True,
-                        help="CityNav mturk trajectory JSON.")
-    parser.add_argument("--image_dir", default="data/rgbd-new",
+    parser.add_argument("--airnav_data", required=True,
+                        help="AirNav trajectory JSON.")
+    parser.add_argument("--image_dir", default="data/airnav/maps",
                         help="Ortho RGB-D maps dir (<map_name>.tif + <map_name>.png).")
     parser.add_argument("--render_dir", default="nav_render_output",
                         help="Where NavGym writes rendered views during eval.")
@@ -254,7 +254,7 @@ def main():
     render_dir = os.path.abspath(args.render_dir)
     episodes, trajectories, action_records = run_eval(
         eval_data,
-        citynav_data_path=args.citynav_data,
+        citynav_data_path=args.airnav_data,
         image_dir=args.image_dir,
         render_dir=render_dir,
         policy_kwargs=policy_kwargs,

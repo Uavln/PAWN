@@ -282,22 +282,6 @@ class PawnTrainer(Trainer):
         optimizer_cls, optimizer_kwargs = Trainer.get_optimizer_cls_and_kwargs(self.args)
         self.optimizer = optimizer_cls(optimizer_grouped_parameters, **optimizer_kwargs)
 
-        # for g in self.optimizer.param_groups:
-        #     if "lr" in g:
-        #         g["initial_lr"] = g["lr"]
-
-        #测试参数是否命中
-        # print("backbone_ids:", len(self._backbone_param_ids))
-        # print("mm_inv_ids:", len(self._mm_inv_param_ids))
-
-        # hit_backbone = 0
-        # for n, p in named_params:
-        #     if id(p) in self._backbone_param_ids:
-        #         hit_backbone += 1
-
-        # print("matched backbone params:", hit_backbone)
-
-
         if optimizer_cls.__name__ == "Adam8bit":
             import bitsandbytes
 
@@ -329,9 +313,6 @@ class PawnTrainer(Trainer):
             self._save_lora_adapter_checkpoint(output_dir)
             return
 
-        # Extra HF export after native checkpoint has finished.
-        # self._save_hf_model_checkpoint(output_dir)
-
     def _save_lora_adapter_checkpoint(self, output_dir: str):
         try:
             hf_model_dir = os.path.join(output_dir, "hf_model")
@@ -358,8 +339,9 @@ class PawnTrainer(Trainer):
                 logger.info("Saved LoRA adapter to %s", hf_model_dir)
                 self._populate_hf_aux_files(model_obj, hf_model_dir)
 
-            # 额外导出 world_model（含 progress head/cross-attention）的可训练权重，
-            # 供本地推理时加载（LoRA 导出只含 lora_* 参数，不含这些模块）。
+            # Additionally export the trainable world_model weights (including the
+            # progress head / cross-attention) for loading at local inference; the
+            # LoRA export only contains lora_* params, not these modules.
             self._save_world_model_state(model_obj, hf_model_dir)
         except Exception as e:
             logger.warning("Failed to save LoRA adapter checkpoint at %s: %s", output_dir, e)

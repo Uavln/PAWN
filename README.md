@@ -32,7 +32,7 @@ PAWN/
 │   └── model/language_model/
 │       └── pawn_qwen25vl.py     # PawnForConditionalGeneration + WorldModel (WM + progress head)
 ├── navgym/                      # UAV top-down navigation simulator (closed-loop stepping)
-├── gsamllavanav/                # CityNav benchmark library (episodes, maps, geometry)
+├── gsamllavanav/                # navigation env utilities (episodes, maps, geometry)
 ├── configs/zero2.json           # DeepSpeed ZeRO-2 config
 ├── scripts/
 │   ├── train_sft.sh             # Launch SFT (torchrun + DeepSpeed)
@@ -53,7 +53,7 @@ PAWN provides two inference paths:
   simulator or benchmark data required. Use this to sanity-check a checkpoint.
 - **`eval.py` (closed-loop):** steps the policy through the **NavGym** simulator
   and reports navigation metrics (NE / SR / OSR / SPL). This requires the public
-  **CityNav benchmark** data (see below), which is **not** bundled.
+  **AirNav benchmark** data (see below), which is **not** bundled.
 
 ## Installation
 
@@ -153,7 +153,7 @@ sequence and its predicted progress (plus all scored candidates) to `--output`.
 Without any weights, the progress head is randomly initialized and the selection
 is meaningless — always pass a trained checkpoint.
 
-## Closed-loop evaluation (NavGym + CityNav)
+## Closed-loop evaluation (NavGym + AirNav)
 
 `eval.py` steps the policy through the NavGym simulator for each episode and
 computes planning metrics. It reuses the same `ProgressPolicy` as `infer.py` and
@@ -161,26 +161,25 @@ adds the closed-loop environment loop.
 
 ### Required benchmark data (not bundled)
 
-Closed-loop evaluation uses the **public CityNav benchmark**. Obtain it
+Closed-loop evaluation uses the **AirNav benchmark**. Obtain it
 separately and place it under `data/` with this layout:
 
 ```
 data/
-├── rgbd-new/                    # ortho RGB-D maps (~GBs; one pair per map)
-│   ├── <map_name>.tif           #   GeoTIFF (channel 1 = height/elevation)
-│   └── <map_name>.png           #   RGB ortho image
-├── cityrefer/
-│   ├── objects.json
-│   └── processed_descriptions.json
-└── citynav/
-    ├── citynav_<split>[_<difficulty>].json   # mturk trajectories
-    └── instruction_<split>.json              # {id: {episode_id, instruction}}
+└── airnav/
+    ├── maps/                             # ortho RGB-D maps (~GBs; one pair per map)
+    │   ├── <map_name>.tif                #   GeoTIFF (channel 1 = height/elevation)
+    │   └── <map_name>.png                #   RGB ortho image
+    ├── objects.json                      # object annotations
+    ├── processed_descriptions.json
+    └── trajectories/
+        ├── airnav_<split>[_<difficulty>].json   # trajectories / goal targets
+        └── instruction_<split>.json             # {id: {episode_id, instruction}}
 ```
 
 `<map_name>` stems must match across the `.tif`/`.png` files and the episode
-metadata (e.g. `birmingham_block_1`). The default paths live in
-`gsamllavanav/defaultpaths.py` and `navgym/models/CityNavData.py` and can be
-overridden from the CLI.
+metadata. The default paths live in `gsamllavanav/defaultpaths.py` and
+`navgym/models/CityNavData.py` and can be overridden from the CLI.
 
 > The rendered drone views produced during evaluation are written to
 > `--render_dir` (default `nav_render_output/`); this directory is an **output**
@@ -191,9 +190,9 @@ overridden from the CLI.
 ```bash
 # from the repo root
 BASE_MODEL_PATH=Qwen/Qwen2.5-VL-7B-Instruct \
-EVAL_DATA=data/citynav/instruction_val_seen.json \
-CITYNAV_DATA=data/citynav/citynav_val_seen.json \
-IMAGE_DIR=data/rgbd-new \
+EVAL_DATA=data/airnav/trajectories/instruction_val_seen.json \
+AIRNAV_DATA=data/airnav/trajectories/airnav_val_seen.json \
+IMAGE_DIR=data/airnav/maps \
 bash scripts/eval.sh checkpoints/sft/checkpoint-5000/hf_model
 ```
 
@@ -203,9 +202,9 @@ or directly:
 python eval.py \
   --base_model_path Qwen/Qwen2.5-VL-7B-Instruct \
   --adapter_dir checkpoints/sft/checkpoint-5000/hf_model \
-  --eval_data data/citynav/instruction_val_seen.json \
-  --citynav_data data/citynav/citynav_val_seen.json \
-  --image_dir data/rgbd-new \
+  --eval_data data/airnav/trajectories/instruction_val_seen.json \
+  --airnav_data data/airnav/trajectories/airnav_val_seen.json \
+  --image_dir data/airnav/maps \
   --num_gpus -1 --workers_per_gpu 1
 ```
 

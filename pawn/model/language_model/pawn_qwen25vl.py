@@ -52,13 +52,6 @@ class WorldModel(nn.Module):
     def __init__(self, config: PawnConfig, hidden_size: int):
         super().__init__()
         self.config = config
-        # self.pixel_decoder = FluxDecoder(config)
-        # ## target当中的第二维维度, target 的形状 [B, x_channel, H/16, W/16] 来自mm_pixel_decoder
-        # # self.config.mm_inv_hidden_size = getattr(
-        # #     config, "mm_inv_hidden_size", self.pixel_decoder.latent_dim
-        # # )
-        # self.mm_inv_projector = build_inv_projector(config)
-        # self.image_embed_len = getattr(config, "image_embed_len", 256)
 
         hidden_size = hidden_size
         self.image_ln_1 = nn.LayerNorm(hidden_size)
@@ -70,11 +63,13 @@ class WorldModel(nn.Module):
             nn.Linear(hidden_size * 4, hidden_size),
         )
 
-        # 任务进度预测头。
-        # 思路：用当前样本的全部输入 token 作 query，对 assistant 生成的 action token
-        # 做 cross-attention，得到“执行完该动作序列后的预测状态”表征，再池化映射成
-        # 一个标量 logit，sigmoid 后即该 step 执行完后能达到的任务进度 ∈ [0, 1]。
-        # 这样推理时可对多个 rollout 的不同动作序列分别打分，选进度最高者。
+        # Task progress prediction head.
+        # All input tokens of a sample serve as the query and cross-attend to the
+        # assistant-generated action tokens, yielding a representation of the
+        # predicted state after executing that action sequence. This is pooled and
+        # mapped to a scalar logit; after sigmoid it is the achievable task
+        # progress in [0, 1]. At inference, different rollouts can be scored and the
+        # one with the highest progress selected.
         self.progress_cross_attention = nn.MultiheadAttention(
             hidden_size, 8, batch_first=True
         )
@@ -95,22 +90,26 @@ class WorldModel(nn.Module):
         state_attention_mask: Optional[torch.Tensor] = None,
     ) -> Tuple[Optional[torch.Tensor], torch.Tensor]:
         """
-        任务进度回归 loss（依赖动作序列）。
+        Task progress regression loss (conditioned on the action sequence).
 
-        - 每个样本以全部输入 token 作 query，对 assistant 的 action token
-          （label 区间）做 cross-attention，得到执行完该动作序列后的状态表征，
-          对 query 位置做掩码平均池化后过 MLP 得到进度 logit。
-        - 进度由 action token 决定，因此推理时不同 rollout 的动作序列会得到不同进度，
-          可用于挑选进度最高的序列。
-        - cross_attention / progress_head 固定对整个 batch 各调用一次，ZeRO-3 下
-          各 rank 子模块调用次数一致；无效样本经 valid_mask 屏蔽 loss。
+        - Each sample uses all input tokens as the query and cross-attends to the
+          assistant action tokens (the label span) to obtain the state
+          representation after executing that action sequence, then masked
+          mean-pools over the query positions and applies an MLP to get the
+          progress logit.
+        - Progress is determined by the action tokens, so at inference different
+          rollouts yield different progress values, allowing selection of the
+          highest-progress sequence.
+        - cross_attention / progress_head are each called exactly once per batch so
+          that submodule call counts are identical across ranks under ZeRO-3;
+          invalid samples are masked out of the loss via valid_mask.
 
         Args:
-            hidden_states: [B, seq_len, H] backbone 最后一层 hidden。
-            token_positions: 含 label_starts / label_nums（其余字段可忽略）。
-            progress_targets: [B] 取值 ∈ [0, 1]；<0 表示该样本无标签。
+            hidden_states: [B, seq_len, H] last-layer hidden states of the backbone.
+            token_positions: contains label_starts / label_nums (other fields ignored).
+            progress_targets: [B] in [0, 1]; <0 means the sample has no label.
         Returns:
-            (progress_loss 或 None, progress_pred[B] detached sigmoid)。
+            (progress_loss or None, progress_pred[B] detached sigmoid).
         """
         batch_size = hidden_states.shape[0]
         label_starts = token_positions["label_starts"]
@@ -146,7 +145,7 @@ class WorldModel(nn.Module):
         state_batch = torch.zeros(batch_size, max_state_len, hidden_dim, device=device, dtype=dtype)
         action_batch = torch.zeros(batch_size, max_action_len, hidden_dim, device=device, dtype=dtype)
         state_valid = torch.zeros(batch_size, max_state_len, device=device, dtype=torch.bool)
-        # True 表示该位置是 padding（cross-attention 中被忽略）。
+        # True marks a padding position (ignored in cross-attention).
         action_padding = torch.ones(batch_size, max_action_len, device=device, dtype=torch.bool)
         for i in range(batch_size):
             sl = per_sample_state[i].shape[0]
@@ -154,11 +153,12 @@ class WorldModel(nn.Module):
             state_batch[i, :sl, :] = per_sample_state[i]
             action_batch[i, :al, :] = per_sample_action[i]
             state_valid[i, :sl] = True
-            # 每行至少保留 1 个非 padding 的 key，避免全掩码导致 NaN。
+            # Keep at least one non-padding key per row to avoid NaN from a fully masked row.
             action_padding[i, :al] = False
 
-        # 批量打分(右 padding)时，需把 padding 的 query 位置从池化里剔除，
-        # 否则池化均值会被 padding 的 hidden 污染，导致与单样本结果不一致。
+        # For batched scoring (right padding), padding query positions must be
+        # excluded from pooling, otherwise the pooled mean is polluted by padding
+        # hidden states and becomes inconsistent with single-sample results.
         if state_attention_mask is not None:
             am = state_attention_mask.to(device=device, dtype=torch.bool)
             if am.shape[1] >= max_state_len:
@@ -196,7 +196,7 @@ class WorldModel(nn.Module):
         action_features: torch.Tensor,
         action_key_padding_mask: Optional[torch.Tensor] = None,
     ) -> torch.Tensor:
-        """以 cur_view tokens 作 query，对 action tokens 做 cross-attention，预测 next_view embedding。"""
+        """Use cur_view tokens as query and cross-attend to action tokens to predict the next_view embedding."""
         attended, _ = self.cross_attention(
             image_features,
             action_features,
@@ -205,7 +205,6 @@ class WorldModel(nn.Module):
         )
         h = self.image_ln_1(attended + image_features)
         h = self.image_residual_mlp(h)
-        # h = self.image_residual_mlp(image_features)
         return self.image_ln_2(h)
 
     def compute_wm_loss(
@@ -219,21 +218,23 @@ class WorldModel(nn.Module):
         eps: float = 1e-6,
     ) -> torch.Tensor:
         """
-        every-step 细粒度 VM loss：
-        - 每个样本固定走 MAX_FUTURE_STEPS 次预测，避免 ZeRO-3 下不同 rank 的参数
-          all-gather 顺序不一致。
-        - 对每个 k=1..K，用前 k 个 action 对应的 token 与 cur_view tokens 做 cross-attention，
-          预测的特征与第 k 张 next_view 的 visual embedding 做 cosine 距离损失。
-        - 单个样本内 K 个 step 的 loss 求平均，再在 batch 维度上求平均。
+        Every-step fine-grained WM loss.
+        - Each sample always runs MAX_FUTURE_STEPS predictions to keep the
+          parameter all-gather order consistent across ranks under ZeRO-3.
+        - For each k=1..K, cross-attend the tokens of the first k actions with the
+          cur_view tokens; the predicted feature is compared against the visual
+          embedding of the k-th next_view via a cosine distance loss.
+        - Losses over the K steps within a sample are averaged, then averaged over
+          the batch dimension.
 
         Args:
-            next_image_embeds: [N_total_img_tokens, H] 来自 backbone.visual 的展平 embedding。
-            hidden_states:     [B, seq_len, H] backbone 最后一层 hidden。
-            token_positions:   含 image_starts / image_ends / label_starts / label_nums。
-            next_image_offsets: 长度 = (B 内 next_view 总图片数 + 1) 的累计 offset，
-                               第 j 张图占 next_image_embeds[offsets[j]:offsets[j+1]]。
-            next_view_step_starts: 每个样本的 (start_image_idx, end_image_idx_exclusive)。
-            action_token_ends_per_sample: 每个样本前 k 个 action 累计 token 数（k=1..K）。
+            next_image_embeds: [N_total_img_tokens, H] flattened embeddings from backbone.visual.
+            hidden_states:     [B, seq_len, H] last-layer hidden states of the backbone.
+            token_positions:   contains image_starts / image_ends / label_starts / label_nums.
+            next_image_offsets: cumulative offsets of length (total next_view images in B + 1);
+                               the j-th image occupies next_image_embeds[offsets[j]:offsets[j+1]].
+            next_view_step_starts: per-sample (start_image_idx, end_image_idx_exclusive).
+            action_token_ends_per_sample: per-sample cumulative token count of the first k actions (k=1..K).
         """
         batch_size = hidden_states.shape[0]
         image_starts = token_positions["image_starts"]
@@ -276,9 +277,9 @@ class WorldModel(nn.Module):
                 action_features = hidden_states[i, :1, :]
             image_len = image_features.shape[0]
 
-            # 取该样本对应的 step 区间和动作边界
+            # Take the step range and action boundaries for this sample.
             if next_view_step_starts is None or action_token_ends_per_sample is None:
-                # 兼容旧路径：把整段 action 当成单一 step
+                # Legacy path: treat the whole action span as a single step.
                 img_start_idx, img_end_idx = i, i + 1
                 action_ends = [action_features.shape[0]]
             else:
@@ -355,7 +356,7 @@ class WorldModel(nn.Module):
                 image_len = meta["image_len"]
 
                 if target_features.shape[0] != image_len:
-                    # 分辨率/patch 数与 cur_view 不一致，跳过该 step
+                    # Resolution / patch count differs from cur_view; skip this step.
                     continue
 
                 predicted = predicted_batch[i, :image_len, :]
@@ -389,8 +390,10 @@ class PawnForConditionalGeneration(nn.Module):
         pretrained_path = getattr(config, "_name_or_path", None) or getattr(
             config, "name_or_path", None
         )
-        # 可选指定 attention 实现（如 "flash_attention_2"）。批量推理时 vision tower
-        # 若用 sdpa/eager 会构造稠密 attention mask，多图拼接易 OOM；flash 用变长注意力规避。
+        # Optional attention implementation (e.g. "flash_attention_2"). During
+        # batched inference the vision tower with sdpa/eager builds a dense
+        # attention mask and multi-image concatenation easily OOMs; flash uses
+        # variable-length attention to avoid this.
         attn_impl = getattr(config, "attn_implementation", None) or getattr(
             config, "_attn_implementation", None
         )
@@ -409,15 +412,16 @@ class PawnForConditionalGeneration(nn.Module):
             print(f"Error: pretrained_path is not a string: {pretrained_path}")
             self.backbone = Qwen2_5_VLForConditionalGeneration(config)
 
-        # 图像重建模块（VM loss）
+        # World-model head (WM loss)
         self.hidden_size = self.config.hidden_size
         self.world_model = None
         if getattr(config, "world_model_enable", False):
             self.world_model = WorldModel(config, hidden_size=self.hidden_size)
 
     def can_generate(self) -> bool:
-        # 本类只继承 nn.Module，没有 HF 的 GenerationMixin；生成能力实际由 backbone 提供。
-        # verl 的 checkpoint manager 会调用该方法判断是否保存 generation_config。
+        # This class only subclasses nn.Module and has no HF GenerationMixin;
+        # generation is actually provided by the backbone. verl's checkpoint
+        # manager calls this to decide whether to save generation_config.
         backbone = getattr(self, "backbone", None)
         if backbone is not None and hasattr(backbone, "can_generate"):
             return backbone.can_generate()
@@ -435,7 +439,7 @@ class PawnForConditionalGeneration(nn.Module):
         use_cache=None,
         output_hidden_states=True,
     ):
-        """只跑 backbone，拿到 logits 和 hidden_states。"""
+        """Run only the backbone and return logits and hidden_states."""
         kwargs = dict(
             input_ids=input_ids,
             attention_mask=attention_mask,
@@ -448,7 +452,7 @@ class PawnForConditionalGeneration(nn.Module):
             output_hidden_states=output_hidden_states,
             return_dict=True,
         )
-        # 去掉 None，避免 backbone 报错
+        # Drop None values to avoid backbone errors.
         kwargs = {k: v for k, v in kwargs.items() if v is not None or k in ("input_ids", "inputs_embeds", "attention_mask")}
         if "pixel_values" in kwargs and kwargs["pixel_values"] is None:
             kwargs.pop("pixel_values", None)
@@ -479,12 +483,12 @@ class PawnForConditionalGeneration(nn.Module):
         progress_targets: Optional[torch.Tensor] = None,
     ) -> Union[Tuple, PawnCausalLMOutputWithPast]:
         """
-        前向：backbone + 可选 VM loss。target_images / boi_ids / eoi_ids 用于图像重建 loss。
+        Forward: backbone + optional WM loss. target_images / boi_ids / eoi_ids are used for the WM loss.
         """
         return_dict = return_dict if return_dict is not None else self.config.use_return_dict
         need_hidden = self.world_model is not None
 
-        # ---------- 1. 跑 backbone ----------
+        # ---------- 1. Run backbone ----------
         backbone_out = self._run_backbone(
             input_ids=input_ids,
             attention_mask=attention_mask,
@@ -512,7 +516,7 @@ class PawnForConditionalGeneration(nn.Module):
             )
             loss = lm_loss
 
-        # ---------- VM loss（图像重建）----------
+        # ---------- WM loss (future-view latent) ----------
         wm_loss = None
         if (
             self.world_model is not None
@@ -546,7 +550,7 @@ class PawnForConditionalGeneration(nn.Module):
             if wm_loss is not None:
                 loss = wm_loss if loss is None else loss + wm_loss
 
-        # ---------- Progress loss（任务进度预测）----------
+        # ---------- Progress loss (task progress prediction) ----------
         progress_loss = None
         progress_pred = None
         if (
@@ -578,7 +582,7 @@ class PawnForConditionalGeneration(nn.Module):
             progress_pred=progress_pred,
         )
         
-    # 方便外部当 “大模型” 用：把 generate 委托给 backbone
+    # Delegate generate to the backbone so this can be used like an LLM.
     def generate(self, *args, **kwargs):
         return self.backbone.generate(*args, **kwargs)
 
@@ -593,13 +597,15 @@ class PawnForConditionalGeneration(nn.Module):
         inputs_embeds: Optional[torch.FloatTensor] = None,
     ) -> Optional[torch.Tensor]:
         """
-        推理用：给定 prompt + 候选动作序列，返回每个样本执行完该动作序列后的预测
-        任务进度 ∈ [0, 1]（[B] 张量）。token_positions 需含 image_starts/image_ends
-        与 label_starts/label_nums（label 区间指向候选动作 token）。
+        Inference: given a prompt + candidate action sequence, return the predicted
+        task progress in [0, 1] ([B] tensor) after executing that action sequence
+        for each sample. token_positions must contain image_starts/image_ends and
+        label_starts/label_nums (the label span points to the candidate action tokens).
 
-        若传入 ``inputs_embeds``（已把预先算好的图像 embedding 填入图像 token 位置），
-        则跳过 vision tower，仅用 input_ids + image_grid_thw 计算 mrope 位置，
-        避免对相同图片重复编码（打分复用图像 embedding）。
+        If ``inputs_embeds`` is provided (with precomputed image embeddings already
+        filled into the image token positions), the vision tower is skipped and only
+        input_ids + image_grid_thw are used to compute the mrope positions, avoiding
+        re-encoding the same images (reusing image embeddings across scoring).
         """
         if self.world_model is None:
             return None
@@ -628,7 +634,7 @@ class PawnForConditionalGeneration(nn.Module):
         )
         return progress_pred
 
-    # 让 HF Trainer 的 --gradient_checkpointing 能作用到 backbone
+    # Let HF Trainer's --gradient_checkpointing apply to the backbone.
     def gradient_checkpointing_enable(self, gradient_checkpointing_kwargs=None):
         if hasattr(self.backbone, "gradient_checkpointing_enable"):
             return self.backbone.gradient_checkpointing_enable(

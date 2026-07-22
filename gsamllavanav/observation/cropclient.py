@@ -37,25 +37,25 @@ def get_rgbd(map_name: str, pose: Pose4D, rgb_size: tuple[int, int], depth_size:
 
 def _crop_image_from_center(image, center_x, center_y, target_width, target_height):
     """
-    从指定中心点裁剪固定尺寸的图像
+    Crop a fixed-size image centered on the given point.
     Args:
-        image: 输入图像
-        center_x, center_y: 中心点坐标
-        target_width, target_height: 目标尺寸
+        image: input image
+        center_x, center_y: center point coordinates
+        target_width, target_height: target size
     """
-    # 获取原图尺寸
+    # get the original image size
     h, w = image.shape[:2]
 
-    # 计算裁剪区域
+    # compute the crop region
     x1 = int(center_x - target_width // 2)
     y1 = int(center_y - target_height // 2)
     x2 = x1 + target_width
     y2 = y1 + target_height
 
-    # 创建填充后的图像
+    # create the padded image
     padded = np.zeros((target_height, target_width, image.shape[2]) if len(image.shape) == 3 else (target_height, target_width), dtype=image.dtype)
 
-    # 计算实际裁剪和填充区域
+    # compute the actual crop and padding regions
     src_x1 = max(0, x1)
     src_y1 = max(0, y1)
     src_x2 = min(w, x2)
@@ -66,7 +66,7 @@ def _crop_image_from_center(image, center_x, center_y, target_width, target_heig
     dst_x2 = target_width - max(0, x2 - w)
     dst_y2 = target_height - max(0, y2 - h)
 
-    # 复制有效区域
+    # copy the valid region
     padded[dst_y1:dst_y2, dst_x1:dst_x2] = image[src_y1:src_y2, src_x1:src_x2]
 
     return padded
@@ -77,10 +77,10 @@ def _get_px_list(map_name: str, pose_list: list) -> list[tuple[int, int]]:
 
 def _get_pose_px(map_name: str, pose: Pose4D) -> tuple[int, int]:
     # view_area_corners_rowcol = _compute_view_area_corners_rowcol(map_name, pose)
-    # # 计算中心点 (平均值)
+    # # compute the center point (mean)
     # center = np.mean(view_area_corners_rowcol, axis=0)
 
-    # # 转换为整数坐标
+    # # convert to integer coordinates
     # center_x, center_y = int(center[1]), int(center[0])  # row,col -> x,y
     # return [center_x, center_y]
     raster = _raster_cache[map_name]
@@ -90,53 +90,53 @@ def _get_pose_px(map_name: str, pose: Pose4D) -> tuple[int, int]:
 
 def draw_triangle(img, center, direction, size=10, color=(0, 0, 255), thickness=2):
     """
-    绘制一个方向指向下一个点的三角形标记
-    :param img: 图像
-    :param center: 三角形的中心点 (x, y)
-    :param direction: 三角形的方向向量 (dx, dy)
-    :param size: 三角形大小
-    :param color: 三角形颜色
-    :param thickness: 边框厚度
+    Draw a triangular marker pointing toward the next point.
+    :param img: image
+    :param center: center point of the triangle (x, y)
+    :param direction: direction vector of the triangle (dx, dy)
+    :param size: triangle size
+    :param color: triangle color
+    :param thickness: border thickness
     """
-    # 归一化方向向量
+    # normalize the direction vector
     dx, dy = direction
     length = math.sqrt(dx ** 2 + dy ** 2)
-    if length == 0:  # 避免零向量
+    if length == 0:  # avoid zero vector
         return
     dx /= length
     dy /= length
 
-    # 计算三角形的三个顶点
-    tip = (int(center[0] + dx * size), int(center[1] + dy * size))  # 顶点
-    left = (int(center[0] - dy * size / 2), int(center[1] + dx * size / 2))  # 左侧点
-    right = (int(center[0] + dy * size / 2), int(center[1] - dx * size / 2))  # 右侧点
+    # compute the three vertices of the triangle
+    tip = (int(center[0] + dx * size), int(center[1] + dy * size))  # tip
+    left = (int(center[0] - dy * size / 2), int(center[1] + dx * size / 2))  # left point
+    right = (int(center[0] + dy * size / 2), int(center[1] - dx * size / 2))  # right point
 
-    # 绘制三角形
+    # draw the triangle
     points = np.array([tip, left, right], np.int32)
     cv2.polylines(img, [points], isClosed=True, color=color, thickness=thickness)
-    cv2.fillPoly(img, [points], color=color)  # 填充三角形
+    cv2.fillPoly(img, [points], color=color)  # fill the triangle
 
 
 def crop_image(map_name: str, pose: Pose4D, shape: tuple[int, int], type: Literal['rgb', 'depth', 'trajectory'], trajectory=None, px_arrays=None, landmark_names=None) -> np.ndarray:
     if type == 'trajectory':
-        # 假设 cropclient._rgb_cache[eps.map_name] 是原始RGB图像
+        # assume cropclient._rgb_cache[eps.map_name] is the original RGB image
         image = deepcopy(_rgb_cache[map_name])
 
-        # 将RGB图像与Alpha通道合并，形成RGBA图像
-        image = np.dstack((image, np.ones((image.shape[0], image.shape[1]), dtype=np.uint8) * 255))  # BGRA 格式
+        # merge the RGB image with an alpha channel to form an RGBA image
+        image = np.dstack((image, np.ones((image.shape[0], image.shape[1]), dtype=np.uint8) * 255))  # BGRA format
         for px_array, landmark_name in zip(px_arrays, landmark_names):
-            # 创建一个新的临时图像，用于绘制填充的多边形
+            # create a new temporary image for drawing the filled polygon
             overlay = np.zeros_like(image)
 
-            # 填充多边形（半透明绿色，透明度为128）
-            cv2.fillPoly(overlay, px_array, color=(0, 255, 255, 80))  # 使用 BGRA 格式（BGR+Alpha）
+            # fill the polygon (semi-transparent, BGRA)
+            cv2.fillPoly(overlay, px_array, color=(0, 255, 255, 80))  # use BGRA format (BGR + Alpha)
 
-            # 取出 Alpha 通道
-            alpha = overlay[:, :, 3] / 255.0  # 获取Alpha通道并归一化到[0, 1]
+            # extract the alpha channel
+            alpha = overlay[:, :, 3] / 255.0  # normalize the alpha channel to [0, 1]
             alpha_inv = 1.0 - alpha
 
-            # 合成图像：将透明图层与原图合成
-            for c in range(3):  # 对BGR通道（前三个通道）进行合成
+            # composite the overlay onto the original image
+            for c in range(3):  # composite over the BGR channels (first three channels)
                 image[:, :, c] = (alpha_inv * image[:, :, c] + alpha * overlay[:, :, c]).astype(np.uint8)
 
 
@@ -155,9 +155,9 @@ def crop_image(map_name: str, pose: Pose4D, shape: tuple[int, int], type: Litera
         # Draw the trajectory line with stars
         for i in range(len(p)-1):
             cv2.line(image, p[i], p[i+1], (255, 0, 0, 255), 10)  # Draw line segments
-            # 计算方向向量
+            # compute the direction vector
             direction = (p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1])
-            # 绘制三角形方向标记
+            # draw the triangular direction marker
             draw_triangle(image, p[i], direction, size=10, color=(255, 255, 255, 255))
             # cv2.drawMarker(image, p[i], (0, 0, 255), cv2.MARKER_STAR, 10, 2)  # Draw stars at points
         cv2.drawMarker(image, p[-1], (0, 255, 0, 255), cv2.MARKER_STAR, 10, 2)  # Draw star at last point
@@ -165,8 +165,8 @@ def crop_image(map_name: str, pose: Pose4D, shape: tuple[int, int], type: Litera
         return image # _crop_image_from_center(image, p[-1][0], p[-1][1], shape[0], shape[1])
 
     image = (_rgb_cache if type =='rgb' else _height_cache)[map_name]
-    # 算四个角点 - 剪下来 - 透视变幻 - 压缩到指定大小
-    view_area_corners_rowcol = _compute_view_area_corners_rowcol(map_name, pose)  # 计算视野区域的四个角点
+    # compute the four corners - crop - perspective transform - resize to the target size
+    view_area_corners_rowcol = _compute_view_area_corners_rowcol(map_name, pose)  # compute the four corners of the view area
     view_area_corners_colrow = np.flip(view_area_corners_rowcol, axis=-1)
 
     img_row, img_col = shape

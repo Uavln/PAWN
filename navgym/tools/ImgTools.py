@@ -124,7 +124,7 @@ def draw_arrow(img, endpoint, direction, size=20, color=(0, 0, 255, 255), thickn
     draw_triangle(img, start_point, (dx, dy), size=int(size * head_size), color=color, thickness=thickness)
 
 
-# color 标识箭头颜色
+# color: arrow color
 def crop_trajectory(image, px_trajectory, area, savefig, directions=None, color = (0, 255, 0, 60)):
     """
     Draw a trajectory on the image and add triangle markers at each point

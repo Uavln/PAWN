@@ -7,13 +7,13 @@ WEIGHTS_DIR = PROJECT_ROOT/"weights"
 GOAL_PREDICTOR_CHECKPOINT_DIR = PROJECT_ROOT/"checkpoints/goal_predictor"
 BASELINE_WITH_MAP_CHECKPOINT_DIR = PROJECT_ROOT/"checkpoints/baseline_with_map"
 
-CITYREFER_DATA_DIR = PROJECT_ROOT/"data/cityrefer"
-OBJECTS_PATH = CITYREFER_DATA_DIR/"objects.json"
-PROCESSED_DECRIPTIONS_PATH = CITYREFER_DATA_DIR/"processed_descriptions.json"
-MTURK_TRAJECTORY_DIR = PROJECT_ROOT/"data/citynav"
+AIRNAV_DATA_DIR = PROJECT_ROOT/"data/airnav"
+OBJECTS_PATH = AIRNAV_DATA_DIR/"objects.json"
+PROCESSED_DECRIPTIONS_PATH = AIRNAV_DATA_DIR/"processed_descriptions.json"
+MTURK_TRAJECTORY_DIR = AIRNAV_DATA_DIR/"trajectories"
 
-ORTHO_IMAGE_DIR = PROJECT_ROOT/"data/rgbd-new"
-SUBBLOCKS_DIR = PROJECT_ROOT/"data/subblocks"
+ORTHO_IMAGE_DIR = AIRNAV_DATA_DIR/"maps"
+SUBBLOCKS_DIR = AIRNAV_DATA_DIR/"subblocks"
 
 # SoM
 ## configs
@@ -35,7 +35,7 @@ GDINO_CONFIG_PATH = GDINO_CONFIG_DIR/f"GroundingDINO_Swin{'B_cfg' if GDINO_MODEL
 GDINO_CHECKPOINT_PATH = WEIGHTS_DIR/f"groundingdino/groundingdino_swin{'b_cogcoor' if GDINO_MODEL_SIZE == 'B' else 't_ogc'}.pth"
 MOBILE_SAM_CHECKPOINT_PATH = WEIGHTS_DIR/"mobile_sam/mobile_sam.pt"
 ## data
-GSAM_MAPS_DIR = PROJECT_ROOT/"data/gsam"
+GSAM_MAPS_DIR = AIRNAV_DATA_DIR/"gsam"
 
 # Goal Predictor
 DEPTH_ENCODER_CHECKPOINT_PATH = WEIGHTS_DIR/"vlnce/data/ddppo-models/gibson-2plus-resnet50.pth"

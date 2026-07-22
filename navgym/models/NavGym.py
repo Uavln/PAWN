@@ -125,21 +125,21 @@ class NavGym:
             cur_position: current position
         """
         self.actions.append(action)
-        if action == 1:  # 前进
+        if action == 1:  # move forward
             self.cur_pos = Pose4D(
                 x=self.cur_pos.x + 5 * math.cos(self.cur_pos.yaw),
                 y=self.cur_pos.y + 5 * math.sin(self.cur_pos.yaw),
                 z=self.cur_pos.z,
                 yaw=self.cur_pos.yaw,
             )
-        elif action == 3:  # 左转
+        elif action == 3:  # turn left
             self.cur_pos = Pose4D(
                 x=self.cur_pos.x,
                 y=self.cur_pos.y,
                 z=self.cur_pos.z,
                 yaw=self._dump_yaw(self.cur_pos.yaw + math.pi / 6),
             )
-        elif action == 2:  # 右转
+        elif action == 2:  # turn right
             self.cur_pos = Pose4D(
                 x=self.cur_pos.x,
                 y=self.cur_pos.y,
@@ -160,11 +160,8 @@ class NavGym:
             cur_rgb_drone: current drone RGB image
             cur_position: current position
         """
-        n = len(actions)
-        # for i, action in enumerate(actions):
-        #     self.step(action, savefig=(i == n - 1), saveviewfig=(i == n - 1))
         for i, action in enumerate(actions):
-            self.step(action, savefig=False, saveviewfig=False)  # 都不进行自动保留
+            self.step(action, savefig=False, saveviewfig=False)  # no intermediate saving
         return self.cur_whole_map, self.cur_rgb_drone, self.cur_position
 
     def _get_cur_drone_view(self, keep_rgb=True):

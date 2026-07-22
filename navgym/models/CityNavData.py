@@ -56,7 +56,7 @@ class CityNavData:
         text_threshold=0.25,
         max_box_size=50,
         max_box_area=3000,
-        image_dir="./data/rgbd-new",
+        image_dir="./data/airnav/maps",
     ):
         """
         Used to store city navigation data

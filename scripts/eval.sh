@@ -2,10 +2,10 @@
 # Closed-loop evaluation in the NavGym simulator.
 # Run from the repository root: bash scripts/eval.sh <ADAPTER_DIR>
 #
-# Requires the public CityNav benchmark data (NOT bundled). Expected layout:
-#   data/rgbd-new/<map_name>.tif , data/rgbd-new/<map_name>.png   # ortho maps
-#   data/cityrefer/objects.json , data/cityrefer/processed_descriptions.json
-#   data/citynav/citynav_<split>[_<difficulty>].json             # mturk trajectories
+# Requires the AirNav benchmark data (NOT bundled). Expected layout:
+#   data/airnav/maps/<map_name>.tif , data/airnav/maps/<map_name>.png   # ortho maps
+#   data/airnav/objects.json , data/airnav/processed_descriptions.json
+#   data/airnav/trajectories/airnav_<split>[_<difficulty>].json         # trajectories
 # See README for details.
 set -euo pipefail
 set -x
@@ -17,16 +17,16 @@ export PYTHONPATH="${PROJECT_ROOT}:${PYTHONPATH:-}"
 BASE_MODEL_PATH="${BASE_MODEL_PATH:-Qwen/Qwen2.5-VL-7B-Instruct}"
 ADAPTER_DIR="${1:-${ADAPTER_DIR:-checkpoints/sft/checkpoint-5000/hf_model}}"
 
-# Point these at your CityNav benchmark files.
-EVAL_DATA="${EVAL_DATA:-data/citynav/instruction_val_seen.json}"
-CITYNAV_DATA="${CITYNAV_DATA:-data/citynav/citynav_val_seen.json}"
-IMAGE_DIR="${IMAGE_DIR:-data/rgbd-new}"
+# Point these at your AirNav benchmark files.
+EVAL_DATA="${EVAL_DATA:-data/airnav/trajectories/instruction_val_seen.json}"
+AIRNAV_DATA="${AIRNAV_DATA:-data/airnav/trajectories/airnav_val_seen.json}"
+IMAGE_DIR="${IMAGE_DIR:-data/airnav/maps}"
 
 python3 eval.py \
   --base_model_path "${BASE_MODEL_PATH}" \
   --adapter_dir "${ADAPTER_DIR}" \
   --eval_data "${EVAL_DATA}" \
-  --citynav_data "${CITYNAV_DATA}" \
+  --airnav_data "${AIRNAV_DATA}" \
   --image_dir "${IMAGE_DIR}" \
   --num_rollouts 4 \
   --num_gpus -1 \

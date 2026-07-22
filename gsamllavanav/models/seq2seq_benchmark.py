@@ -37,7 +37,7 @@ class Seq2SeqBenchmark(nn.Module):
             num_layers=1,
         )
 
-        # 输出后把个动作的预测值
+        # head that outputs the action predictions
         self.action_head = nn.Sequential(
             nn.Linear(self.state_encoder.hidden_size, 512), nn.ReLU(),
             nn.Linear(512, 256), nn.ReLU(),
@@ -169,7 +169,6 @@ class InstructionEncoder(nn.Module):
         lengths = (instruction != 0.0).long().sum(dim=1).cpu()
         instruction = self.embedding_layer(instruction)
 
-        # 好像有问题
         lengths = (instruction != 0.0).long().sum(dim=2)
         lengths = (lengths != 0.0).long().sum(dim=1).cpu()
 
