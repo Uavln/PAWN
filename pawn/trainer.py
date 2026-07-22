@@ -170,7 +170,7 @@ class LengthGroupedSampler(Sampler):
         return iter(indices)
 
 
-class PawnTrainer(Trainer):
+class ModelTrainer(Trainer):
     """
     Trainer for PAWN training.
     - Optional modality-length grouped sampler.

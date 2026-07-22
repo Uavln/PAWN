@@ -43,8 +43,8 @@ from transformers import AutoConfig, AutoProcessor, AutoTokenizer
 from peft import PeftModel
 
 from pawn.model.language_model.pawn_qwen25vl import (
-    PawnConfig,
-    PawnForConditionalGeneration,
+    ModelConfig,
+    ModelForConditionalGeneration,
 )
 
 
@@ -200,9 +200,9 @@ class ProgressPolicy:
         if attn_implementation:
             cfg_dict["attn_implementation"] = attn_implementation
             cfg_dict["_attn_implementation"] = attn_implementation
-        pawn_config = PawnConfig(**cfg_dict)
+        model_config = ModelConfig(**cfg_dict)
 
-        model = PawnForConditionalGeneration(config=pawn_config)
+        model = ModelForConditionalGeneration(config=model_config)
 
         if backbone_dir:
             print(f"[Load] full backbone from {backbone_dir}")

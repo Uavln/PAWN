@@ -14,8 +14,8 @@ from transformers.trainer_utils import get_last_checkpoint
 from torchvision import transforms
 
 from pawn.model.language_model.pawn_qwen25vl import (
-    PawnConfig,
-    PawnForConditionalGeneration,
+    ModelConfig,
+    ModelForConditionalGeneration,
 )
 
 # Compatibility for some accelerate/transformers combinations:
@@ -144,7 +144,7 @@ class TrainingArgumentsTest(TrainingArguments):
     )
 
 
-class PawnNavDataset(Dataset):
+class NavDataset(Dataset):
     """
     Training dataset skeleton (replace with your real data).
     Each sample should ultimately provide some/all of the following fields:
@@ -499,7 +499,7 @@ Your task is to predict the next sequence of UAV actions based on:
         return data_dict
 
 
-class PawnDataCollator:
+class NavDataCollator:
     """
     Simplified collator skeleton:
     - pads text sequences;
@@ -620,7 +620,7 @@ def _parse_lora_targets(targets: str) -> List[str]:
 
 def build_model(
     model_args: ModelArguments, training_args: TrainingArgumentsTest
-) -> PawnForConditionalGeneration:
+) -> ModelForConditionalGeneration:
     # Derive the PAWN config from the base Qwen2.5-VL config.
     base_config = transformers.AutoConfig.from_pretrained(model_args.model_name_or_path, trust_remote_code=True)
     cfg_dict = base_config.to_dict()
@@ -628,13 +628,13 @@ def build_model(
     # Use flash-attention-2 for the backbone (default sdpa is slower, and the vision tower builds a dense mask for multiple images).
     cfg_dict["attn_implementation"] = model_args.attn_implementation
     cfg_dict["_attn_implementation"] = model_args.attn_implementation
-    combined_config = PawnConfig(**cfg_dict)
+    combined_config = ModelConfig(**cfg_dict)
 
-    model = PawnForConditionalGeneration(
+    model = ModelForConditionalGeneration(
         config=combined_config
     )
 
-    print("[Init] backbone is initialized inside PawnForConditionalGeneration.")
+    print("[Init] backbone is initialized inside ModelForConditionalGeneration.")
 
     # Freeze the whole model by default; unfreeze / inject LoRA later per strategy.
     for p in model.parameters():
@@ -712,22 +712,22 @@ def main():
         use_fast=False,
     )
     model = build_model(model_args, training_args)
-    train_dataset = PawnNavDataset(
+    train_dataset = NavDataset(
         data_path=data_args.train_data_path,
         tokenizer=tokenizer,
         max_length=data_args.max_length,
     )
     eval_dataset = None
     if data_args.eval_data_path:
-        eval_dataset = PawnNavDataset(
+        eval_dataset = NavDataset(
             data_path=data_args.eval_data_path,
             tokenizer=tokenizer,
             max_length=data_args.max_length,
         )
-    data_collator = PawnDataCollator(tokenizer=tokenizer, use_progress=model_args.progress_enable)
+    data_collator = NavDataCollator(tokenizer=tokenizer, use_progress=model_args.progress_enable)
 
     # Use the HF Trainer at the framework level.
-    trainer_cls = importlib.import_module("pawn.trainer").PawnTrainer
+    trainer_cls = importlib.import_module("pawn.trainer").ModelTrainer
     trainer = trainer_cls(
         model=model,
         args=training_args,

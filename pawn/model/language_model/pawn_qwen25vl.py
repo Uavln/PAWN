@@ -30,14 +30,14 @@ except ImportError:
 
 
 @dataclass
-class PawnCausalLMOutputWithPast(CausalLMOutputWithPast):
+class NavCausalLMOutputWithPast(CausalLMOutputWithPast):
     lm_loss: Optional[torch.FloatTensor] = None
     wm_loss: Optional[torch.FloatTensor] = None
     progress_loss: Optional[torch.FloatTensor] = None
     progress_pred: Optional[torch.FloatTensor] = None
 
 
-class PawnConfig(Qwen2_5_VLConfig):
+class ModelConfig(Qwen2_5_VLConfig):
     """PAWN config: adds a switch to enable the world-model head."""
     model_type = "pawn"
     def __init__(self, **kwargs):
@@ -49,7 +49,7 @@ class WorldModel(nn.Module):
 
     MAX_FUTURE_STEPS = 8
 
-    def __init__(self, config: PawnConfig, hidden_size: int):
+    def __init__(self, config: ModelConfig, hidden_size: int):
         super().__init__()
         self.config = config
 
@@ -375,7 +375,7 @@ class WorldModel(nn.Module):
 
 
 
-class PawnForConditionalGeneration(nn.Module):
+class ModelForConditionalGeneration(nn.Module):
     """
     Qwen2.5-VL backbone + progress-aware world model.
 
@@ -383,7 +383,7 @@ class PawnForConditionalGeneration(nn.Module):
     - world_model: optional, future-view latent (WM) loss + task-progress head.
     """
 
-    def __init__(self, config: PawnConfig):
+    def __init__(self, config: ModelConfig):
         super().__init__()
         self.config = config
 
@@ -481,7 +481,7 @@ class PawnForConditionalGeneration(nn.Module):
         next_view_step_starts: Optional[List[List[int]]] = None,
         action_token_ends_per_sample: Optional[List[List[int]]] = None,
         progress_targets: Optional[torch.Tensor] = None,
-    ) -> Union[Tuple, PawnCausalLMOutputWithPast]:
+    ) -> Union[Tuple, NavCausalLMOutputWithPast]:
         """
         Forward: backbone + optional WM loss. target_images / boi_ids / eoi_ids are used for the WM loss.
         """
@@ -570,7 +570,7 @@ class PawnForConditionalGeneration(nn.Module):
             out = (loss,) + (logits,) + backbone_out[1:]
             return out
 
-        return PawnCausalLMOutputWithPast(
+        return NavCausalLMOutputWithPast(
             loss=loss,
             logits=logits,
             past_key_values=backbone_out.past_key_values,
