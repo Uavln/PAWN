@@ -12,6 +12,9 @@ export PYTHONPATH="${PROJECT_ROOT}:${PYTHONPATH:-}"
 BASE_MODEL_PATH="${BASE_MODEL_PATH:-Qwen/Qwen2.5-VL-7B-Instruct}"
 # SFT output: <OUTPUT_DIR>/checkpoint-XXXX/hf_model (LoRA adapter + world_model.bin).
 ADAPTER_DIR="${1:-${ADAPTER_DIR:-checkpoints/sft/checkpoint-5000/hf_model}}"
+# Attention backend: "sdpa" works out of the box; set ATTN_IMPL=flash_attention_2
+# for speed if the flash-attn package is installed.
+ATTN_IMPL="${ATTN_IMPL:-sdpa}"
 
 python3 infer.py \
   --base_model_path "${BASE_MODEL_PATH}" \
@@ -19,4 +22,4 @@ python3 infer.py \
   --input data/sample_infer.json \
   --output predictions.json \
   --num_rollouts 4 \
-  --attn_implementation flash_attention_2
+  --attn_implementation "${ATTN_IMPL}"

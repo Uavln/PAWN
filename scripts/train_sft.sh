@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
-# SFT training with future-view latent (VM) supervision + task-progress head.
+# SFT training with future-view latent (world-model / WM) supervision + task-progress head.
 # Run from the repository root: bash scripts/train_sft.sh
+#
+# Defaults assume 8 GPUs. For a single-GPU smoke test on the bundled sample data:
+#   NPROC_PER_NODE=1 CUDA_VISIBLE_DEVICES=0 bash scripts/train_sft.sh
 set -euo pipefail
 set -x
 

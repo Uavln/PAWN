@@ -102,6 +102,13 @@ OUTPUT_DIR=checkpoints/sft \
 bash scripts/train_sft.sh
 ```
 
+The defaults assume **8 GPUs**. For a single-GPU smoke test on the bundled
+sample data, override the device count:
+
+```bash
+NPROC_PER_NODE=1 CUDA_VISIBLE_DEVICES=0 bash scripts/train_sft.sh
+```
+
 Key options (all overridable as environment variables — see `scripts/train_sft.sh`):
 
 | Option | Default | Meaning |

@@ -52,8 +52,9 @@ class ModelArguments:
         },
     )
     attn_implementation: str = field(
-        default="flash_attention_2",
-        metadata={"help": "Backbone attention implementation: flash_attention_2 / sdpa / eager."},
+        default="sdpa",
+        metadata={"help": "Backbone attention implementation: sdpa / eager / flash_attention_2 "
+                          "(flash_attention_2 is faster but requires the flash-attn package)."},
     )
 
 

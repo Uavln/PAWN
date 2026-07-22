@@ -50,7 +50,7 @@ from pawn.model.language_model.pawn_qwen25vl import (
 
 # ===================== defaults =====================
 DEFAULT_BASE_MODEL_PATH = "Qwen/Qwen2.5-VL-7B-Instruct"
-ATTN_IMPLEMENTATION = "flash_attention_2"
+ATTN_IMPLEMENTATION = "sdpa"  # "flash_attention_2" is faster but needs the flash-attn package
 DEVICE = "cuda:0" if torch.cuda.is_available() else "cpu"
 DTYPE = torch.bfloat16
 

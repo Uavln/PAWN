@@ -21,6 +21,8 @@ ADAPTER_DIR="${1:-${ADAPTER_DIR:-checkpoints/sft/checkpoint-5000/hf_model}}"
 EVAL_DATA="${EVAL_DATA:-data/airnav/trajectories/instruction_val_seen.json}"
 AIRNAV_DATA="${AIRNAV_DATA:-data/airnav/trajectories/airnav_val_seen.json}"
 IMAGE_DIR="${IMAGE_DIR:-data/airnav/maps}"
+# "sdpa" works out of the box; set ATTN_IMPL=flash_attention_2 for speed if installed.
+ATTN_IMPL="${ATTN_IMPL:-sdpa}"
 
 python3 eval.py \
   --base_model_path "${BASE_MODEL_PATH}" \
@@ -28,6 +30,7 @@ python3 eval.py \
   --eval_data "${EVAL_DATA}" \
   --airnav_data "${AIRNAV_DATA}" \
   --image_dir "${IMAGE_DIR}" \
+  --attn_implementation "${ATTN_IMPL}" \
   --num_rollouts 4 \
   --num_gpus -1 \
   --workers_per_gpu 1 \
