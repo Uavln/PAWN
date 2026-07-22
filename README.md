@@ -92,7 +92,7 @@ For your own data, either use relative paths (from the repo root) or absolute pa
 The progress label is computed automatically in the dataset as
 `min(1, (len(history_actions) + len(future_window)) / len(total_actions))`.
 
-## Training (SFT)
+## Training
 
 ```bash
 # from the repo root
